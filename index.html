@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卷宗解密：草莓與灰燼｜多人房間</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e4e2dd,#121212);--card:light-dark(#f8f7f4,#1d1d1d);--ink:light-dark(#1a1a1a,#ecebe7);--mute:light-dark(#5f5d58,#a5a39e);
+--stone:light-dark(#b9b6af,#3a3936);--stone2:light-dark(#a6a39b,#2e2d2b);--brass:light-dark(#a37d42,#c9a467);--red:light-dark(#b0271d,#e0685d);--black:light-dark(#151515,#000);--line:light-dark(#d3d0c9,#333)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC","Noto Serif CJK TC",serif;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{max-width:1100px;margin:0 auto;padding:24px 16px 6px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px}
+header h1{font-size:clamp(30px,6vw,48px);font-weight:900}
+header p{margin:6px 0 0;color:var(--mute)}
+.roomtag{font-family:"Noto Serif TC",serif;font-size:18px;color:var(--mute)}
+.roomtag b{color:var(--brass);font-size:30px;letter-spacing:4px}
+.field{max-width:1100px;margin:0 auto;padding:12px 16px 0}
+.stelae{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:clamp(3px,1vw,10px);align-items:end;height:clamp(90px,20vw,180px);border-bottom:6px solid var(--stone2)}
+.st{background:var(--stone);border-radius:2px 2px 0 0;position:relative;transition:background .6s,transform .4s;box-shadow:inset -5px 0 0 rgba(0,0,0,.08)}
+.st.ok{background:var(--brass)}.st.no{background:var(--black)}
+.st.now{transform:translateY(-8px);outline:2px solid var(--ink)}
+.st span{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.85}
+.cap{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:13px;margin-top:6px}
+
+main{max-width:1100px;margin:18px auto 40px;padding:0 16px}
+.paper{background:var(--card);border-radius:6px;padding:clamp(18px,4vw,38px);position:relative;box-shadow:0 1px 0 var(--line),0 10px 30px -20px rgba(0,0,0,.4)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;color:var(--mute);font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:18px}
+.meta .part{color:var(--ink);font-weight:700}
+.q{font-family:"Noto Serif TC",serif;font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.5;margin:0 0 18px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.opt{text-align:left;background:transparent;border:2px solid var(--line);border-radius:6px;padding:12px 14px;min-height:56px;display:flex;gap:12px;align-items:flex-start;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt i{font-style:normal;font-family:"Noto Serif TC",serif;color:var(--mute);flex:none;width:1.2em}
+.opt.mine{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.opt.right{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 16%,transparent)}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.opt:disabled{cursor:default}
+.opt .who{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.file{margin-top:20px;position:relative;border-left:4px solid var(--stone2);padding:4px 0 4px 16px;min-height:80px}
+.file h3{font-size:17px;margin-bottom:6px}.file p{margin:0;font-size:17px}
+.redact{position:absolute;inset:0 0 0 16px;display:flex;flex-direction:column;gap:10px;justify-content:center;transition:clip-path .9s ease}
+.redact div{height:18px;background:var(--black);border-radius:1px}
+.redact.gone{clip-path:inset(0 0 0 100%)}
+.row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.btn{background:var(--ink);color:var(--card);border:0;border-radius:6px;padding:12px 24px;min-height:48px;font-weight:700;font-size:17px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.wait{color:var(--mute);font-size:15px}
+.hint{color:var(--mute);font-size:14px}
+input.tx{font:inherit;font-size:17px;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:6px;padding:10px 12px;min-height:48px;width:100%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.box{border:1px solid var(--line);border-radius:6px;padding:18px}
+.box h3{font-size:20px;margin-bottom:10px}
+.box label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.err{color:var(--red);font-size:15px;min-height:1.4em;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:3px 10px 3px 4px;font-size:14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none}
+.plist{display:grid;gap:8px;margin:10px 0}
+.plist .p{display:flex;align-items:center;gap:10px;font-size:17px;padding:8px 12px;border:1px solid var(--line);border-radius:6px}
+.plist .p small{color:var(--mute);margin-left:auto}
+.code{font-family:"Noto Serif TC",serif;font-size:clamp(44px,10vw,72px);font-weight:900;letter-spacing:10px;color:var(--brass);line-height:1}
+.link{font-size:14px;color:var(--mute);word-break:break-all}
+.timer{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:-6px 0 16px}
+.timer div{height:100%;background:var(--ink);transition:width .25s linear}
+.tleft{font-family:"Noto Serif TC",serif;font-weight:900;font-size:22px}
+.res{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.board{display:grid;gap:8px;margin:12px 0}
+.board .r{display:grid;grid-template-columns:2em minmax(0,8em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:16px}
+.board .t{height:16px;background:var(--line);border-radius:2px;overflow:hidden}.board .t div{height:100%}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;min-height:44px;padding:0 14px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.plaque{max-width:300px;margin:4px auto 20px;aspect-ratio:1;background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 80%,#fff),var(--brass) 55%,color-mix(in srgb,var(--brass) 70%,#000));border-radius:4px;display:grid;place-items:center;text-align:center;padding:22px;color:#2a1f0e;box-shadow:inset 0 0 0 3px rgba(0,0,0,.15),0 12px 30px -16px rgba(0,0,0,.6)}
+.plaque div{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(20px,4vw,25px);line-height:1.7;letter-spacing:2px}
+.plaque small{display:block;font-size:13px;letter-spacing:3px;margin-top:8px;opacity:.75}
+.banner{background:var(--ink);color:var(--card);font-size:14px;padding:8px 16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="banner" id="banner" hidden></div>
+<header>
+  <div>
+    <h1>卷宗解密：草莓與灰燼</h1>
+    <p>轉型正義檔案室｜多人房間</p>
+  </div>
+  <div class="roomtag" id="roomtag"></div>
+</header>
+<div class="field">
+  <div class="stelae" id="stelae" aria-label="全組解密進度"></div>
+  <div class="cap"><span>每一根石柱，是一份卷宗</span><span>半數以上答對，卷宗化為黃銅</span></div>
+</div>
+<main><section class="paper" id="stage"><p class="wait">檔案室開啟中…</p></section></main>
+
+<script>
+/* ================================================================
+   ① 把 Firebase 主控台給你的設定貼在這裡（整段覆蓋大括號內容）
+   ================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBA2BYl5FIGqddaHquIXkJvdPDJUXFBfo0",
+  authDomain: "anser-82700.firebaseapp.com",
+  databaseURL: "https://anser-82700-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "anser-82700",
+  storageBucket: "anser-82700.firebasestorage.app",
+  messagingSenderId: "621294659878",
+  appId: "1:621294659878:web:3e74bd4d41bc99596b79e7"
+};
+/* ================================================================ */
+</script>
+
+<script>
+{
+const parts=[
+ {name:"第一部　真相",pillar:"還原事實",text:"轉型正義的第一步，是讓被掩蓋的事實重見天日。霍斯家族曾對奧斯威辛「諱莫如深」，直到孫子萊納選擇現身，走進那座不對外開放的故居。"},
+ {name:"第二部　究責",pillar:"看見加害體系",text:"不只追問是誰扣下扳機，也要追問：是誰下令、誰設計、誰在遠端遙控、誰選擇沉默。大屠殺是一整套分工精密的機器。"},
+ {name:"第三部　記憶",pillar:"保存與紀念",text:"記憶需要被好好保存，才不會淪為集體心靈的陰影。文學也是一種紀念：把冰冷的數字，一個一個還原成有名字的人。"},
+ {name:"第四部　責任",pillar:"承擔，不再重演",text:"二〇一九年，梅克爾在奧斯威辛說：德國人的責任永無終結。面對歷史，不是為了沉溺於罪，而是為了讓昔日的教訓成為未來的祝福。"}
+];
+const Q=[
+ [0,"本文從誰的視角展開敘事？",["萊納‧霍斯（魯道夫之孫）","魯道夫‧霍斯","希姆萊的獨生女","普里莫‧李維"],"文章從加害者後代萊納寫起：四十八歲那年，他首度來到奧斯威辛。從後代的眼睛直視歷史，讓這段過去不再是隱而不現的幽靈，而是與今天的人相關的「血肉之事」。"],
+ [0,"霍斯家庭院裡的花匠、游泳池的挖鑿工人，還有漢斯那架玩具飛機的製造者，是誰？",["集中營的囚犯","黨衛軍士兵","波蘭當地的工匠","霍斯家聘請的僕人"],"課文一再用「當然」輕輕帶過：都是囚犯。牆內的天堂，是牆外的人一磚一瓦砌起來的。"],
+ [0,"十六歲的西蒙娜‧薇依，是如何在奧斯威辛逃過一劫的？",["謊稱自己已經十八歲","受到卡波的庇護","被調派到指揮官家中工作","冒充德國人"],"她謊稱十八歲，才沒有被當成「沒有勞動能力的孩童」送進毒氣室。她只比魯道夫的長子克勞斯大一歲；那時克勞斯正拿彈弓射向囚犯。"],
+ [0,"「最終解決方案」決策頂端的希姆萊，加入納粹之前是什麼身分？",["持有證照的農藝師","化學家","律師","軍校教官"],"他曾經營養雞場，夢想回到鄉村過田園牧歌式的生活。他的外表也全然不像大魔頭：腸胃不好、個子不高、戴小圓眼鏡。邪惡，原來可以這樣平凡。"],
+ [1,"「在納粹體系裡，越高階者越不用（實質上）弄髒雙手。」這句話想凸顯什麼？",["決策者雖不親手行兇，罪責反而更深重","高階者並沒有參與屠殺","屠殺都是基層士兵自作主張","納粹高層特別重視衛生"],"「實質上」三個字是反諷：雙手乾淨，不代表沒有罪。位置越高、離髒活越遠的人，正是讓整台機器運轉的人。"],
+ [1,"集中營裡的「卡波」，是一種什麼樣的制度？",["從囚犯中挑選管理者，以猶太人管理猶太人","由五千名東歐人組成的槍決部隊","黨衛軍的菁英指揮階層","負責運送猶太人的鐵路單位"],"卡波由猶太人組成，有權虐打囚犯，處在囚犯與獄卒之間的灰色地帶。這讓黨衛軍不必親手做髒活，也讓受害者彼此分化、對立。（東歐人組成的是「特拉維尼基」。）"],
+ [1,"納粹屠殺方式的「現代化」，順序是什麼？",["林中射殺 → 卡車後車廂接排氣管 → 毒氣室","毒氣室 → 林中射殺 → 卡車後車廂接排氣管","卡車後車廂接排氣管 → 毒氣室 → 林中射殺","林中射殺 → 毒氣室 → 卡車後車廂接排氣管"],"方式一再「升級」，為的是更快、更多、更隱蔽、更少人需要親眼目睹。這證明大屠殺是有計畫的罪行。"],
+ [1,"一九四四年聖誕節，希姆萊寄回家的貂皮大衣、金手鐲、琥珀戒指，作者怎麼形容？",["是遺物，而非禮物","是元首的賞賜","是前線的戰利品","是瑪佳自己買的"],"物品的主人大多進了毒氣室。瑪佳披掛一身的，是死者留下的東西。一句「是遺物，而非禮物」，不加評論，批判自現。"],
+ [2,"「平均在一天『處理』七千人」，「處理」一詞用了什麼修辭？",["轉化（擬物）","誇飾","借代","映襯"],"把人當成待處理的物品，正是大屠殺的核心：非人化。作者特別加上引號，讓讀者在這個詞前停下來。"],
+ [2,"「火車載送安妮‧法蘭克們到奧斯威辛」，用了什麼修辭？",["借代","轉品","譬喻","層遞"],"以安妮代指被拘捕的猶太人。那個「們」字提醒我們：每一個數字，都是一個像安妮一樣有名字、會寫日記的人。"],
+ [2,"「庭院裡拍攝的照片，背後都有一堵牆。」這堵牆象徵什麼？",["加害者與受害者兩個世界的隔閡","保護家人安全的圍籬","集中營的地理邊界","德國與波蘭的國界"],"牆內，孩子在玫瑰花園和泳池旁長大，「從來無從懷疑起，慈愛父親背後的那團黑暗」。牆隔開的不只是空間，也隔開了同理心。"],
+ [2,"文末以倒帶的方式，從草莓上的灰燼一路回溯，「最後回到，一個完整的人」。寓意是什麼？",["逆轉非人化，回到以人為本","暗示萊納原諒了祖父","說明能量守恆的科學原理","象徵受害者死而復生"],"能量守恆只是借用；真正想還原的是「人」。把被當作物品處理的灰燼，倒帶回一個有血肉、有心跳的完整的人，這就是以人為本。"],
+ [3,"漢娜‧鄂蘭提出的「平凡的邪惡」，意思是什麼？",["放棄思考、服從權威，平凡人也可能成為邪惡的一員","作惡的人外表都很平凡","邪惡只存在於少數瘋子身上","惡人終究會良心發現"],"鄂蘭在艾希曼的審判中，找不到任何魔鬼般的特質。可怕的不是怪物，而是不思考、麻木不仁的普通人。這也是為什麼我們每個人都不是局外人。"],
+ [3,"一九七〇年在華沙紀念碑前下跪，為納粹的侵略與屠殺致歉的西德總理是誰？",["威利‧布蘭特","梅克爾","阿登納","魏茨澤克"],"布蘭特覺得獻上花圈絕對不夠，於是在眾人面前下跪。這份謙卑為德國與歐洲的關係重建奠下基礎，他也在隔年獲得諾貝爾和平獎。"],
+ [3,"柏林街頭有三千五百多塊鑲著黃銅牌的紀念石，刻著受難者的姓名與出生年，就埋在他們生前住所門前。這樣設計的意義是？",["讓記憶回到日常街道，記住每一個名字","標示城市的觀光景點","紀念二戰的德軍將領","記錄老建築的興建年代"],"受難者不是遙遠的統計數字，而是曾經住在這條街、這扇門後面的鄰居。低頭看見，就會停下來想一想。"],
+ [3,"臺灣的國家人權博物館，設有哪兩個紀念園區？",["白色恐怖景美紀念園區、白色恐怖綠島紀念園區","二二八紀念館、景美紀念園區","綠島紀念園區、泰源紀念園區","景美紀念園區、馬場町紀念公園"],"曾經關押、審判政治受難者的地方，如今被保存下來，成為公開展示的人權園區。轉型正義不只是德國的功課，也是我們自己的。"]
+];
+
+const COLORS=["#a37d42","#3f7a68","#46628a","#8a4f6e","#6b6f2f"];
+const MAXP=5, ABC="甲乙丙丁";
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const H=[72,88,64,96,80,58,92,70,100,66,84,76,94,62,86,74];
+const params=new URLSearchParams(location.search);
+const DEMO=params.has("demo")||!firebaseConfig.apiKey;
+let code=(params.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
+let net=null, room=null, unsub=null, lastKey="";
+
+/* ---------- 連線層：Firebase 或 試玩模式（同一台電腦的多個分頁） ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function fbNet(){
+  const v="10.12.2",b=`https://www.gstatic.com/firebasejs/${v}/`;
+  await loadScript(b+"firebase-app-compat.js");
+  await Promise.all([loadScript(b+"firebase-auth-compat.js"),loadScript(b+"firebase-database-compat.js")]);
+  firebase.initializeApp(firebaseConfig);
+  const cred=await firebase.auth().signInAnonymously();
+  const db=firebase.database(); let off=0;
+  db.ref(".info/serverTimeOffset").on("value",s=>off=s.val()||0);
+  const R=c=>db.ref("rooms/"+c);
+  return{
+    uid:cred.user.uid,
+    now:()=>Date.now()+off,
+    get:async c=>(await R(c).once("value")).val(),
+    create:(c,v)=>R(c).set(v),
+    update:(c,m)=>R(c).update(m),
+    listen:(c,cb)=>{const r=R(c),f=s=>cb(s.val());r.on("value",f);return()=>r.off("value",f)}
+  };
+}
+function demoNet(){
+  let uid=sessionStorage.getItem("tj-uid");
+  if(!uid){uid="u"+Math.random().toString(36).slice(2,10);sessionStorage.setItem("tj-uid",uid)}
+  const K=c=>"tj-demo-"+c, bc=new BroadcastChannel("tj-demo"), subs=new Set(), cache={};
+  const read=c=>{if(c in cache)return structuredClone(cache[c]);try{return JSON.parse(localStorage.getItem(K(c)))}catch(e){return null}};
+  const write=(c,v)=>{cache[c]=v;localStorage.setItem(K(c),JSON.stringify(v));bc.postMessage({c,v});subs.forEach(f=>f(c))};
+  bc.onmessage=e=>{cache[e.data.c]=e.data.v;subs.forEach(f=>f(e.data.c))};
+  return{
+    uid, now:()=>Date.now(),
+    get:async c=>read(c),
+    create:async(c,v)=>write(c,v),
+    update:async(c,m)=>{const r=read(c)||{};for(const[p,v]of Object.entries(m)){const ks=p.split("/");let o=r;ks.slice(0,-1).forEach(k=>{if(typeof o[k]!=="object"||o[k]===null)o[k]={};o=o[k]});if(v===null)delete o[ks.at(-1)];else o[ks.at(-1)]=v}write(c,r)},
+    listen:(c,cb)=>{const f=x=>{if(x===c)cb(read(c))};subs.add(f);setTimeout(()=>cb(read(c)),0);return()=>subs.delete(f)}
+  };
+}
+
+/* ---------- 小工具 ---------- */
+const me=()=>room?.players?.[net.uid];
+const isHost=()=>room&&room.host===net.uid;
+const plist=()=>Object.entries(room?.players||{}).map(([id,p])=>({id,...p})).sort((a,b)=>a.j-b.j);
+const shuffle=n=>{const a=[...Array(n).keys()];for(let k=n-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const newCode=()=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join("")};
+const link=c=>location.origin+location.pathname+"?room="+c+(DEMO&&params.has("demo")?"&demo":"");
+const nameOf=id=>room?.players?.[id]?.n||"調查員";
+const colorOf=id=>COLORS[(room?.players?.[id]?.c)??0];
+const chip=(id,extra="")=>`<span class="chip"><span class="dot" style="background:${colorOf(id)}"></span>${esc(nameOf(id))}${extra}</span>`;
+
+function drawStelae(){
+  const res=room?.results||{}, n=Math.max(1,plist().length);
+  $("#stelae").innerHTML=H.map((h,k)=>{
+    const r=res[k]; let cls="";
+    if(r){const ok=Object.values(r).filter(x=>x.ok).length;cls=ok*2>=n?"ok":"no"}
+    if(room&&room.phase==="q"&&room.qi===k)cls+=" now";
+    return`<div class="st ${cls}" style="height:${h}%"><span>${k+1}</span></div>`}).join("");
+  $("#roomtag").innerHTML=code&&room?`房號 <b>${esc(code)}</b>`:"";
+}
+
+/* ---------- 畫面：首頁（建立或加入） ---------- */
+function home(msg=""){
+  if(unsub){unsub();unsub=null} room=null; drawStelae();
+  $("#stage").innerHTML=`
+   <div class="meta"><span class="part">檔案室 入館登記</span><span>3–5 位調查員，各用自己的手機</span></div>
+   <div class="two">
+    <div class="box">
+      <h3>加入房間</h3>
+      <label for="jc">房號</label><input class="tx" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code)}" placeholder="例如 A87J">
+      <label for="jn">你的名字</label><input class="tx" id="jn" maxlength="10" autocomplete="off" placeholder="例如 小凰">
+      <div class="row"><button class="btn" id="jb">進入檔案室</button></div>
+    </div>
+    <div class="box">
+      <h3>建立新房間</h3>
+      <p class="hint" style="margin:0">建立的人是房主，負責按「開始」和「下一份卷宗」。</p>
+      <label for="cn">你的名字</label><input class="tx" id="cn" maxlength="10" autocomplete="off" placeholder="例如 許老師">
+      <div class="row"><button class="btn ghost" id="cb">開一間新房</button></div>
+    </div>
+   </div>
+   <div class="err" id="err">${esc(msg)}</div>`;
+  const nm=localStorage.getItem("tj-name")||""; $("#jn").value=nm; $("#cn").value=nm;
+  $("#jb").onclick=()=>join($("#jc").value,$("#jn").value);
+  $("#cb").onclick=()=>createRoom($("#cn").value);
+  (code?$("#jn"):$("#jc")).focus();
+}
+async function createRoom(name){
+  name=name.trim(); if(!name)return $("#err").textContent="請先寫下名字。";
+  localStorage.setItem("tj-name",name);
+  let c,tries=0; do{c=newCode();tries++}while(await net.get(c)&&tries<8);
+  await net.create(c,{host:net.uid,phase:"lobby",qi:0,T:30,created:net.now(),players:{[net.uid]:{n:name,c:0,s:0,j:net.now()}}});
+  enter(c);
+}
+async function join(c,name){
+  c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4); name=name.trim();
+  if(c.length!==4)return $("#err").textContent="房號是 4 個字。";
+  if(!name)return $("#err").textContent="請先寫下名字。";
+  const r=await net.get(c); if(!r)return $("#err").textContent="找不到這個房號，請再確認一次。";
+  localStorage.setItem("tj-name",name);
+  const ps=r.players||{};
+  if(!ps[net.uid]){
+    if(Object.keys(ps).length>=MAXP)return $("#err").textContent="這間房已經滿 5 人了。";
+    const used=new Set(Object.values(ps).map(p=>p.c)); let ci=0; while(used.has(ci))ci++;
+    await net.update(c,{["players/"+net.uid]:{n:name,c:ci,s:0,j:net.now()}});
+  }
+  enter(c);
+}
+function enter(c){
+  code=c; history.replaceState(null,"",link(c));
+  unsub=net.listen(c,r=>{
+    room=r;
+    if(!r)return home("這間房已經不存在了。");
+    if(!r.players?.[net.uid]){unsub();unsub=null;return home()}
+    render();
+  });
+}
+
+/* ---------- 房主：推進遊戲 ---------- */
+async function hostStart(){
+  const m={phase:"part",qi:0,results:null,answers:null,order:null};
+  plist().forEach(p=>m["players/"+p.id+"/s"]=0);
+  await net.update(code,m);
+}
+async function hostAsk(){await net.update(code,{phase:"q",qStart:net.now(),["order/"+room.qi]:shuffle(4)})}
+async function hostReveal(){
+  if(!isHost()||room.phase!=="q")return;
+  const qi=room.qi, ans=room.answers?.[qi]||{}, T=room.T*1000, m={phase:"reveal"};
+  plist().forEach(p=>{
+    const a=ans[p.id]; const ok=!!a&&a.k===0;
+    const pts=ok?100+Math.round(50*Math.max(0,1-(a.at-room.qStart)/T)):0;
+    m[`results/${qi}/${p.id}`]={ok,pts,k:a?a.k:-1};
+    m[`players/${p.id}/s`]=(p.s||0)+pts;
+  });
+  room.phase="reveal";
+  await net.update(code,m);
+}
+async function hostNext(){
+  const n=room.qi+1;
+  if(n>=16)return net.update(code,{phase:"end"});
+  if(n%4===0)return net.update(code,{phase:"part",qi:n});
+  await net.update(code,{phase:"q",qi:n,qStart:net.now(),["order/"+n]:shuffle(4)});
+}
+async function hostLobby(){await net.update(code,{phase:"lobby",qi:0,results:null,answers:null,order:null})}
+setInterval(()=>{
+  if(!room||room.phase!=="q")return;
+  const left=Math.max(0,room.T-(net.now()-room.qStart)/1000);
+  const bar=$("#tbar"),tl=$("#tleft"); if(bar)bar.style.width=(left/room.T*100)+"%"; if(tl)tl.textContent=Math.ceil(left);
+  if(isHost()){
+    const ans=room.answers?.[room.qi]||{};
+    if(left<=0||plist().every(p=>ans[p.id]))hostReveal();
+  }
+},250);
+
+/* ---------- 畫面：依房間狀態 ---------- */
+function render(){
+  drawStelae();
+  const ph=room.phase;
+  if(ph==="lobby")return lobby();
+  if(ph==="part")return partView();
+  if(ph==="q"||ph==="reveal")return qView();
+  if(ph==="end")return endView();
+}
+function hostBar(btn,waitTxt){
+  return isHost()?`<div class="row">${btn}</div>`:`<div class="row"><span class="wait">${waitTxt}</span></div>`;
+}
+function lobby(){
+  const ps=plist();
+  $("#stage").innerHTML=`
+   <div class="meta"><span class="part">候審室</span><span>${ps.length} / ${MAXP} 位調查員</span></div>
+   <div class="two">
+    <div>
+      <p class="hint" style="margin:0 0 6px">請同學輸入房號，或打開這個連結：</p>
+      <div class="code">${esc(code)}</div>
+      <p class="link" id="lk">${esc(link(code))}</p>
+      <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn ghost" id="cp">複製連結</button><span class="hint" id="cpm"></span></div>
+    </div>
+    <div>
+      <h3 style="font-size:19px">已到場</h3>
+      <div class="plist">${ps.map(p=>`<div class="p"><span class="dot" style="background:${COLORS[p.c]}"></span>${esc(p.n)}${p.id===net.uid?"（你）":""}<small>${p.id===room.host?"房主":""}</small></div>`).join("")}</div>
+      ${isHost()?`<p class="hint" style="margin:14px 0 6px">每題作答時間</p><div class="seg" id="tseg">${[20,30,45].map(t=>`<button aria-pressed="${room.T===t}" data-t="${t}">${t} 秒</button>`).join("")}</div>`:`<p class="hint">每題作答時間：${room.T} 秒</p>`}
+    </div>
+   </div>
+   <p class="hint" style="margin-top:18px">規則：每份卷宗大家同時作答，答對得 100 分，越快答對加分越多（最多 +50）。半數以上的人答對，石柱就會化為黃銅。</p>
+   ${hostBar(`<button class="btn" id="go">開始解密</button>`,"等待房主開始…")}`;
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(link(code));$("#cpm").textContent="已複製"}catch(e){$("#cpm").textContent="請長按上面的連結複製"}};
+  if(isHost()){
+    $("#go").onclick=hostStart;
+    $("#tseg").querySelectorAll("button").forEach(b=>b.onclick=()=>net.update(code,{T:+b.dataset.t}));
+  }
+}
+function partView(){
+  const P=parts[Math.floor(room.qi/4)];
+  $("#stage").innerHTML=`
+   <div class="meta"><span class="part">${P.name}</span><span>轉型正義｜${P.pillar}</span></div>
+   <h2 style="font-size:clamp(26px,4.5vw,40px);margin-bottom:14px">${P.pillar}</h2>
+   <p style="font-size:18px;max-width:60ch">${P.text}</p>
+   ${hostBar(`<button class="btn" id="go">調閱卷宗</button>`,"等待房主調閱卷宗…")}`;
+  if(isHost())$("#go").onclick=hostAsk;
+}
+function qView(){
+  const qi=room.qi,[p,q,opts,exp]=Q[qi], ord=room.order?.[qi]||[0,1,2,3];
+  const ans=room.answers?.[qi]||{}, mine=ans[net.uid], rev=room.phase==="reveal", res=room.results?.[qi]||{};
+  const ps=plist(), done=ps.filter(x=>ans[x.id]).length;
+  const key=qi+room.phase+(mine?mine.k:"")+JSON.stringify(rev?res:Object.keys(ans))+ps.length;
+  if(key===lastKey)return; lastKey=key;
+  $("#stage").innerHTML=`
+   <div class="meta"><span class="part">${parts[p].name}</span><span>卷宗編號 TJ-${String(qi+1).padStart(3,"0")}</span><span>第 ${qi+1} / 16 份</span>${rev?"":`<span style="margin-left:auto">剩 <span class="tleft" id="tleft">${room.T}</span> 秒</span>`}</div>
+   ${rev?"":`<div class="timer"><div id="tbar" style="width:100%"></div></div>`}
+   <p class="q">${q}</p>
+   <div class="opts">${ord.map((k,x)=>{
+      let cls=""; if(rev){if(k===0)cls="right";else if(mine&&mine.k===k)cls="wrong"}else if(mine&&mine.k===k)cls="mine";
+      const who=rev?Object.entries(res).filter(([,r])=>r.k===k).map(([id])=>`<span class="dot" title="${esc(nameOf(id))}" style="background:${colorOf(id)}"></span>`).join(""):"";
+      return`<button class="opt ${cls}" data-k="${k}" ${mine||rev?"disabled":""}><i>${ABC[x]}</i><span>${opts[k]}</span><span class="who">${who}</span></button>`}).join("")}</div>
+   ${rev?`
+   <div class="res">${ps.map(x=>{const r=res[x.id]||{ok:false,pts:0};return chip(x.id,` ${r.ok?"✓ +"+r.pts:"✗"}`)}).join("")}</div>
+   <div class="file"><h3>解密內容</h3><p>${exp}</p><div class="redact gone"><div style="width:92%"></div><div style="width:100%"></div><div style="width:64%"></div></div></div>
+   ${hostBar(`<button class="btn" id="nx">${qi===15?"檢閱結案報告":(qi+1)%4===0?"進入下一部":"下一份卷宗"}</button>`,"等待房主翻開下一份…")}`
+   :`
+   <div class="file"><h3>解密內容</h3><p style="visibility:hidden">${exp}</p><div class="redact"><div style="width:92%"></div><div style="width:100%"></div><div style="width:64%"></div></div></div>
+   <div class="row" style="justify-content:space-between"><span class="hint">已作答 ${done} / ${ps.length}　${ps.map(x=>`<span class="dot" style="background:${ans[x.id]?COLORS[x.c]:"var(--line)"};vertical-align:-2px"></span>`).join(" ")}</span>${mine?`<span class="wait">已送出，等待其他調查員…</span>`:""}</div>`}`;
+  if(!rev&&!mine)$("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+  if(rev&&isHost())$("#nx").onclick=hostNext;
+}
+async function answer(k){
+  if(room.phase!=="q"||room.answers?.[room.qi]?.[net.uid])return;
+  $("#stage").querySelectorAll(".opt").forEach(b=>b.disabled=true);
+  await net.update(code,{[`answers/${room.qi}/${net.uid}`]:{k,at:net.now()}});
+}
+function endView(){
+  lastKey="";
+  const ps=plist().sort((a,b)=>(b.s||0)-(a.s||0)), top=Math.max(1,...ps.map(p=>p.s||0));
+  const n=Math.max(1,ps.length), res=room.results||{};
+  const team=Object.values(res).filter(r=>Object.values(r).filter(x=>x.ok).length*2>=n).length;
+  const r=team===16?["記憶守護者","十六份卷宗全數解密。你們看見了牆外的每一個人。"]:team>=12?["檔案研究小組","大部分的真相已經打開，剩下的，值得回頭再讀一次。"]:team>=8?["見習調查小組","有些卷宗仍留在黑暗裡。回到課文，再找一找。"]:["請重返檔案室","真相不會自己出現。重讀課文，再來一次。"];
+  const miss=Q.map((q,k)=>{const rr=res[k];if(rr&&Object.values(rr).filter(x=>x.ok).length*2>=n)return"";return`<li><b>TJ-${String(k+1).padStart(3,"0")}</b>　${q[1]}<br><span style="color:var(--brass)">答案：${q[2][0]}</span></li>`}).join("");
+  $("#stage").innerHTML=`
+   <div class="meta"><span class="part">結案報告</span><span>房號 ${esc(code)}</span><span>全組解密 ${team} / 16</span></div>
+   <div class="two">
+    <div><div class="plaque"><div>這裡曾經住著<br>一個完整的人<small>從灰燼回到人</small></div></div></div>
+    <div>
+      <h2 style="font-size:clamp(28px,5vw,40px)">${r[0]}</h2>
+      <p style="font-size:18px">${r[1]}</p>
+      <h3 style="font-size:18px;margin-top:14px">調查員排行</h3>
+      <div class="board">${ps.map((p,k)=>`<div class="r"><b>${k+1}</b><span>${esc(p.n)}${p.id===net.uid?"（你）":""}</span><span class="t"><div style="width:${(p.s||0)/top*100}%;background:${COLORS[p.c]}"></div></span><span>${p.s||0}</span></div>`).join("")}</div>
+      <p class="hint">一月二十七日，蘇聯紅軍抵達奧斯威辛、解放倖存者。今天，這一天是「國際大屠殺紀念日」。</p>
+    </div>
+   </div>
+   ${miss?`<h3 style="font-size:18px;margin-top:10px">仍待重讀的卷宗</h3><ul style="padding-left:1.2em">${miss}</ul>`:""}
+   <div style="border-top:1px dashed var(--line);margin-top:20px;padding-top:16px">
+    <h3 style="font-size:20px">帶回教室的三個問題</h3>
+    <ol style="padding-left:1.4em;font-size:17px;margin:8px 0 0">
+     <li>魯道夫和希姆萊都很愛家。為什麼這份愛，沒能越過那堵牆？</li>
+     <li>生活裡，你是否見過有人在家很溫柔，卻對「別人」充滿偏見？</li>
+     <li>如果你是一個高中生，可以為臺灣的轉型正義做些什麼？</li>
+    </ol>
+   </div>
+   ${hostBar(`<button class="btn ghost" id="again">同一組再玩一次</button>`,"結案報告可以截圖交給老師")}`;
+  if(isHost())$("#again").onclick=hostLobby;
+}
+
+/* ---------- 啟動 ---------- */
+(async()=>{
+  drawStelae();
+  try{net=DEMO?demoNet():await fbNet()}
+  catch(e){$("#stage").innerHTML=`<p class="err">連不上檔案室伺服器，請確認 Firebase 設定與網路。（${esc(e.message||e)}）</p>`;return}
+  if(DEMO){const b=$("#banner");b.hidden=false;b.textContent="試玩模式：只在這台電腦的分頁之間同步。正式上線前請貼上 Firebase 設定。"}
+  if(code){const r=await net.get(code);if(r&&r.players?.[net.uid])return enter(code)}
+  home();
+})();
+}
+</script>
+</body>
+</html>
